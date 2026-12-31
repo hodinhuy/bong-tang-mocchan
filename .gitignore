@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.agents/
+reel_thumb.jpg
+.DS_Store
+Thumbs.db

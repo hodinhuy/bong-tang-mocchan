@@ -1,0 +1,53 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Sunflowers · clip mode",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/sunflowers.py",
+        "--mode",
+        "ascii",
+        "--width",
+        "100",
+        "--height",
+        "32",
+        "--fps",
+        "30"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true,
+        "clear": true,
+        "close": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Sunflowers · pixel mode",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/sunflowers.py",
+        "--mode",
+        "half-block",
+        "--width",
+        "100",
+        "--height",
+        "32",
+        "--fps",
+        "30"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true,
+        "clear": true,
+        "close": false
+      },
+      "problemMatcher": []
+    }
+  ]
+}
