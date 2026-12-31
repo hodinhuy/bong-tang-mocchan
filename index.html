@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>Sunflowers · Bó hoa hướng dương 3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,6 +39,7 @@
       position: relative;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       background: #000;
       overflow: hidden;
       cursor: grab;
@@ -42,12 +47,13 @@
     .stage:active { cursor: grabbing; }
     .stage.aspect-9-16 {
       height: 100vh;
-      width: min(100vw, calc(100vh * 9 / 16));
+      height: 100dvh;
+      width: min(100vw, calc(100dvh * 9 / 16));
       box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.12), 0 0 60px rgba(0, 0, 0, 0.9);
     }
     .stage.aspect-1-1 {
-      width: min(100vw, 100vh);
-      height: min(100vw, 100vh);
+      width: min(100vw, 100dvh);
+      height: min(100vw, 100dvh);
       box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.12), 0 0 60px rgba(0, 0, 0, 0.9);
     }
     #glyphCanvas {
@@ -2075,10 +2081,28 @@
       btnRecord.textContent = `● Quay ${recDuration}s`;
     };
     btnRecord.onclick = startRecording;
-    btnFull.onclick = () => {
-      if (!document.fullscreenElement) stageEl.requestFullscreen?.();
-      else document.exitFullscreen?.();
+    btnFull.onclick = async () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      const reqFs = stageEl.requestFullscreen || stageEl.webkitRequestFullscreen;
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      if (!reqFs) {
+        // iOS Safari blocks Fullscreen API on iPhone; hide UI immediately and guide Add to Home Screen
+        stageEl.classList.remove('ui-visible');
+        window.scrollTo(0, 1);
+        showToast('iPhone chặn Fullscreen web · Chọn Chia sẻ → Thêm vào MH chính để tràn viền 100%');
+        return;
+      }
+      try {
+        if (!fsEl) await reqFs.call(stageEl);
+        else if (exitFs) await exitFs.call(document);
+        requestAnimationFrame(resizeGrid);
+      } catch {
+        stageEl.classList.remove('ui-visible');
+        showToast('Trình duyệt không cho phóng toàn màn hình ở chế độ này.');
+      }
     };
+    document.addEventListener('fullscreenchange', () => requestAnimationFrame(resizeGrid));
+    document.addEventListener('webkitfullscreenchange', () => requestAnimationFrame(resizeGrid));
 
     // Gift modal handlers + live preview + WCAG focus trap
     function syncPreview() {
