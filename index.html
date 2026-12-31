@@ -663,7 +663,18 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media (max-width: 680px) {
-      .ui-bar { flex-wrap: wrap; justify-content: center; border-radius: 16px; }
+      .ui-bar {
+        top: max(12px, env(safe-area-inset-top));
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 9px;
+        border-radius: 16px;
+      }
+      .ui-bar button {
+        padding: 8px 11px;
+        font-size: 12px;
+      }
       .ui-bar .sep { display: none; }
       .hint { display: none; }
     }
@@ -1919,21 +1930,29 @@
       showToast('Đã ẩn thiệp · Nhấn R để hiện lại');
     };
 
-    // Auto-hide frosted UI pill after 2.4s idle
+    // Auto-hide frosted UI pill after idle; works on both desktop hover and mobile touch taps
     let hideUiTimer = 0;
-    function revealUi() {
+    function revealUi(ms = 2600) {
       stageEl.classList.add('ui-visible');
       clearTimeout(hideUiTimer);
-      hideUiTimer = setTimeout(() => stageEl.classList.remove('ui-visible'), 2400);
+      hideUiTimer = setTimeout(() => stageEl.classList.remove('ui-visible'), ms);
     }
+    stageEl.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') revealUi(5000);
+      else revealUi(2800);
+    }, { passive: true });
     stageEl.addEventListener('pointermove', e => {
-      revealUi();
+      if (e.pointerType === 'touch') return;
+      revealUi(2600);
       mouseSunNorm = clamp((e.clientX / Math.max(1, window.innerWidth) - 0.12) / 0.76, 0, 1);
     }, { passive: true });
-    stageEl.addEventListener('pointerleave', () => {
+    stageEl.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'touch') return;
       clearTimeout(hideUiTimer);
       stageEl.classList.remove('ui-visible');
     });
+    // Show controls briefly on load so mobile visitors immediately see available buttons
+    revealUi(4200);
 
     // Built-in 15s recorder: prefers native H.264 MP4 (Chrome 130+/Edge/Safari), falls back to WebM
     let recorder = null, recStream = null, recChunks = [], isRecording = false, savedSunMouse = false;
