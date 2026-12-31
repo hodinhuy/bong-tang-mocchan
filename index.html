@@ -679,6 +679,11 @@
         font-size: 11px;
         background: rgba(255, 255, 255, 0.03);
       }
+      .ui-bar button.rec-btn {
+        grid-column: 1 / -1;
+        background: rgba(255, 92, 72, 0.14);
+        border-color: rgba(255, 110, 92, 0.35);
+      }
       .ui-bar .sep { display: none; }
       .hint { display: none; }
     }
@@ -699,8 +704,9 @@
       <button id="btnAspect" type="button">▭ Tràn viền</button>
       <span class="sep"></span>
       <button id="btnGift" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg><span>Gửi bông</span></button>
-      <button id="btnRecord" class="rec-btn" type="button">● Quay 15s</button>
+      <button id="btnDur" type="button" title="Đổi thời lượng quay (15s / 30s / 60s)">⏱ 15s</button>
       <button id="btnFull" type="button" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button>
+      <button id="btnRecord" class="rec-btn" type="button">● Quay 15s</button>
     </nav>
 
     <div class="rec-badge" id="recBadge"><i></i><span id="recText">Đang quay 00.0s / 15s</span></div>
@@ -799,7 +805,8 @@
   (() => {
     const TAU = Math.PI * 2;
     const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-    const RECORD_DURATION = 15.0;
+    const DURATIONS = [15, 30, 60];
+    let recDuration = 15;
     const RISE = 6.0, WEST = 8.8, HOME = 9.7, REST = 11.9;
     const FRONT = 18, BEHIND = 16, SEEDS = 144;
 
@@ -1860,6 +1867,7 @@
     const btnLetters = document.getElementById('btnLetters');
     const btnAspect = document.getElementById('btnAspect');
     const btnGift = document.getElementById('btnGift');
+    const btnDur = document.getElementById('btnDur');
     const btnRecord = document.getElementById('btnRecord');
     const btnFull = document.getElementById('btnFull');
     const recTextEl = document.getElementById('recText');
@@ -2014,7 +2022,7 @@
         a.download = `sunflowers-${giftState.theme}.${fmt.ext}`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
-        showToast(`Đã tải xong video 15s (.${fmt.ext})!`);
+        showToast(`Đã tải xong video ${recDuration}s (.${fmt.ext})!`);
       };
       savedSunMouse = sunMouseMode;
       sunMouseMode = false;
@@ -2059,6 +2067,12 @@
     btnAspect.onclick = () => {
       const next = ASPECT_MODES[(ASPECT_MODES.indexOf(giftState.aspect) + 1) % ASPECT_MODES.length];
       applyAspect(next);
+    };
+    btnDur.onclick = () => {
+      if (isRecording) return;
+      recDuration = DURATIONS[(DURATIONS.indexOf(recDuration) + 1) % DURATIONS.length];
+      btnDur.textContent = `⏱ ${recDuration}s`;
+      btnRecord.textContent = `● Quay ${recDuration}s`;
     };
     btnRecord.onclick = startRecording;
     btnFull.onclick = () => {
@@ -2169,8 +2183,8 @@
       renderFrame(simTime, dt);
       updateGiftCard(simTime);
       if (isRecording) {
-        recTextEl.textContent = `Đang quay ${Math.min(RECORD_DURATION, simTime).toFixed(1)}s / 15s`;
-        if (simTime >= RECORD_DURATION) stopRecording();
+        recTextEl.textContent = `Đang quay ${Math.min(recDuration, simTime).toFixed(1)}s / ${recDuration}s`;
+        if (simTime >= recDuration) stopRecording();
       }
       requestAnimationFrame(tick);
     }
