@@ -1958,8 +1958,8 @@
     // Show controls briefly on load so mobile visitors immediately see available buttons
     revealUi(4200);
 
-    // Built-in 15s recorder: prefers native H.264 MP4 (Chrome 130+/Edge/Safari), falls back to WebM
-    let recorder = null, recStream = null, recChunks = [], isRecording = false, savedSunMouse = false;
+    // Built-in 15s recorder: prefers native H.264 MP4; avoids timeslice so mobile galleries read full 15s duration
+    let recorder = null, recStream = null, recChunks = [], isRecording = false, savedSunMouse = false, recStartMs = 0;
     function pickRecorderFormat() {
       const candidates = [
         { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
@@ -1989,10 +1989,13 @@
         return;
       }
       const fmt = pickRecorderFormat();
+      const isMobile = window.innerWidth <= 680 || navigator.maxTouchPoints > 0;
+      const targetFps = isMobile ? 30 : 60;
+      const targetBps = isMobile ? 5_000_000 : 12_000_000;
       recChunks = [];
       try {
-        recStream = canvas.captureStream(60);
-        const opts = { videoBitsPerSecond: 12_000_000 };
+        recStream = canvas.captureStream(targetFps);
+        const opts = { videoBitsPerSecond: targetBps };
         if (fmt.mime) opts.mimeType = fmt.mime;
         recorder = new MediaRecorder(recStream, opts);
       } catch (err) {
@@ -2010,20 +2013,22 @@
         a.href = url;
         a.download = `sunflowers-${giftState.theme}.${fmt.ext}`;
         a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
         showToast(`Đã tải xong video 15s (.${fmt.ext})!`);
       };
       savedSunMouse = sunMouseMode;
       sunMouseMode = false;
       simTime = 0;
-      lastTs = performance.now();
+      recStartMs = performance.now();
+      lastTs = recStartMs;
       giftCollapsed = false;
       playing = true;
       btnPlay.textContent = '❚❚ Tạm dừng';
       isRecording = true;
       stageEl.classList.add('recording');
       document.title = '● Đang quay · Hướng Dương 3D';
-      recorder.start(250);
+      // Start without timeslice so the browser writes a single valid MP4 moov header with full 15s duration
+      recorder.start();
     }
 
     let playing = true, simTime = 0, lastTs = performance.now();
@@ -2154,7 +2159,12 @@
     function tick(now) {
       const dt = Math.min(0.1, (now - lastTs) / 1000);
       lastTs = now;
-      if (playing) simTime += dt;
+      if (isRecording) {
+        // Lock simulation time strictly to real wall-clock recording time so video duration matches 15.0s
+        simTime = (now - recStartMs) / 1000;
+      } else if (playing) {
+        simTime += dt;
+      }
       if (sunMouseMode) smoothSunNorm += (mouseSunNorm - smoothSunNorm) * Math.min(1, dt * 6);
       renderFrame(simTime, dt);
       updateGiftCard(simTime);
